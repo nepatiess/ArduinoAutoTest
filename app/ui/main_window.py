@@ -1,3 +1,4 @@
+
 from PySide6.QtWidgets import (
     QMainWindow,
     QWidget,
@@ -9,9 +10,11 @@ from PySide6.QtWidgets import (
     QStackedWidget,
     QButtonGroup
 )
+
 from PySide6.QtCore import Qt
 
 from app.ui.dashboard import Dashboard
+from app.ui.test_manager import TestManager
 
 
 class MainWindow(QMainWindow):
@@ -20,8 +23,8 @@ class MainWindow(QMainWindow):
         super().__init__()
 
         self.setWindowTitle("AutoTest Studio")
-        self.resize(1250, 800)
-        self.setMinimumSize(1000, 650)
+        self.resize(1250, 850)
+        self.setMinimumSize(1000, 700)
 
         self.init_ui()
 
@@ -34,12 +37,11 @@ class MainWindow(QMainWindow):
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(0)
 
-        # Sol menü
         sidebar = self.create_sidebar()
         main_layout.addWidget(sidebar)
 
-        # Sağ içerik alanı
         content = QWidget()
+
         content_layout = QVBoxLayout(content)
         content_layout.setContentsMargins(0, 0, 0, 0)
         content_layout.setSpacing(0)
@@ -47,14 +49,18 @@ class MainWindow(QMainWindow):
         header = self.create_header()
         content_layout.addWidget(header)
 
-        # Sayfalar
         self.pages = QStackedWidget()
 
+        # Genel Bakış
         self.dashboard = Dashboard()
         self.pages.addWidget(self.dashboard)
 
+        # Test Yönetimi
+        self.test_manager = TestManager()
+        self.pages.addWidget(self.test_manager)
+
+        # Henüz geliştirilmeyen sayfalar
         page_names = [
-            "Test Yönetimi",
             "Canlı İzleme",
             "Test Geçmişi",
             "Performans Analizi",
@@ -63,6 +69,7 @@ class MainWindow(QMainWindow):
         ]
 
         for name in page_names:
+
             self.pages.addWidget(
                 self.create_placeholder_page(name)
             )
@@ -81,6 +88,7 @@ class MainWindow(QMainWindow):
         layout.setSpacing(8)
 
         logo = QLabel("AUTOTEST")
+
         logo.setStyleSheet("""
             color: #38BDF8;
             font-size: 25px;
@@ -88,6 +96,7 @@ class MainWindow(QMainWindow):
         """)
 
         subtitle = QLabel("Donanım Test Sistemi")
+
         subtitle.setStyleSheet("""
             color: #64748B;
             font-size: 11px;
@@ -98,6 +107,7 @@ class MainWindow(QMainWindow):
         layout.addSpacing(30)
 
         menu_label = QLabel("ÇALIŞMA ALANI")
+
         menu_label.setStyleSheet("""
             color: #64748B;
             font-size: 11px;
@@ -126,10 +136,13 @@ class MainWindow(QMainWindow):
             button.setCheckable(True)
             button.setMinimumHeight(45)
 
-            self.button_group.addButton(button, index)
+            self.button_group.addButton(
+                button, index
+            )
 
             button.clicked.connect(
-                lambda checked, i=index: self.change_page(i)
+                lambda checked, i=index:
+                self.change_page(i)
             )
 
             layout.addWidget(button)
@@ -141,6 +154,7 @@ class MainWindow(QMainWindow):
 
         version = QLabel("Arduino Uno | v1.0")
         version.setStyleSheet("color: #64748B;")
+
         layout.addWidget(version)
 
         return sidebar
@@ -154,13 +168,15 @@ class MainWindow(QMainWindow):
         layout = QHBoxLayout(header)
         layout.setContentsMargins(25, 0, 25, 0)
 
-        self.page_title = QLabel("Dashboard")
+        self.page_title = QLabel("Genel Bakış")
+
         self.page_title.setStyleSheet("""
             font-size: 17px;
             font-weight: bold;
         """)
 
         mode = QLabel("SİMÜLASYON MODU")
+
         mode.setStyleSheet("""
             color: #FBBF24;
             background-color: #3D321C;
@@ -182,7 +198,10 @@ class MainWindow(QMainWindow):
         layout = QVBoxLayout(page)
 
         title = QLabel(name)
-        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        title.setAlignment(
+            Qt.AlignmentFlag.AlignCenter
+        )
+
         title.setStyleSheet("""
             font-size: 30px;
             font-weight: bold;
@@ -190,8 +209,14 @@ class MainWindow(QMainWindow):
         """)
 
         subtitle = QLabel("Geliştirme Aşamasında")
-        subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        subtitle.setStyleSheet("color: #94A3B8;")
+
+        subtitle.setAlignment(
+            Qt.AlignmentFlag.AlignCenter
+        )
+
+        subtitle.setStyleSheet(
+            "color: #94A3B8;"
+        )
 
         layout.addStretch()
         layout.addWidget(title)
@@ -207,4 +232,18 @@ class MainWindow(QMainWindow):
         button = self.button_group.button(index)
 
         if button:
-            self.page_title.setText(button.text())
+
+            self.page_title.setText(
+                button.text()
+            )
+
+    def closeEvent(self, event):
+
+        worker = self.test_manager.worker
+
+        if worker and worker.isRunning():
+
+            worker.stop()
+            worker.wait()
+
+        event.accept()

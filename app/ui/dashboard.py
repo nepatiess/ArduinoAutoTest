@@ -1,3 +1,5 @@
+
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QWidget,
     QVBoxLayout,
@@ -10,13 +12,18 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QAbstractItemView
 )
-from PySide6.QtCore import Qt
+
+from app.communication.simulator import ArduinoSimulator
 
 
 class Dashboard(QWidget):
 
     def __init__(self):
         super().__init__()
+
+        self.simulator = ArduinoSimulator()
+        self.results = []
+
         self.init_ui()
 
     def init_ui(self):
@@ -25,7 +32,7 @@ class Dashboard(QWidget):
         layout.setSpacing(20)
 
         # Sayfa başlığı
-        title = QLabel("Dashboard")
+        title = QLabel("Genel Bakış")
         title.setStyleSheet(
             "font-size: 30px; font-weight: bold;"
         )
@@ -65,6 +72,7 @@ class Dashboard(QWidget):
         table_title.setStyleSheet(
             "font-size: 18px; font-weight: bold;"
         )
+
         layout.addWidget(table_title)
 
         self.table = QTableWidget(5, 4)
@@ -81,19 +89,23 @@ class Dashboard(QWidget):
             "Dijital Çıkış",
             "Analog Giriş",
             "PWM Çıkışı",
-            "I2C Haberleşmesi"
+            "I²C Haberleşmesi"
         ]
 
         for row, name in enumerate(test_names):
+
             self.table.setItem(
                 row, 0, QTableWidgetItem(name)
             )
+
             self.table.setItem(
                 row, 1, QTableWidgetItem("-")
             )
+
             self.table.setItem(
                 row, 2, QTableWidgetItem("-")
             )
+
             self.table.setItem(
                 row, 3, QTableWidgetItem("Bekliyor")
             )
@@ -118,12 +130,12 @@ class Dashboard(QWidget):
         self.run_button = QPushButton("Tüm Testleri Başlat")
         self.run_button.setMinimumHeight(45)
 
-        # Test motoru eklenene kadar pasif
-        self.run_button.setEnabled(False)
+        self.run_button.clicked.connect(self.run_tests)
 
         layout.addWidget(self.run_button)
 
     def create_card(self, title, value, color):
+
         card = QFrame()
         card.setObjectName("card")
         card.setMinimumHeight(120)
@@ -147,3 +159,63 @@ class Dashboard(QWidget):
         layout.addWidget(value_label)
 
         return card, value_label
+
+    def run_tests(self):
+
+        # Simülatör üzerinden testleri çalıştır
+        self.results = self.simulator.run_all_tests()
+
+        # Test istatistiklerini hesapla
+        total = len(self.results)
+
+        passed = sum(
+            1 for result in self.results
+            if result.passed
+        )
+
+        failed = total - passed
+
+        # İstatistik kartlarını güncelle
+        self.total_label.setText(str(total))
+        self.passed_label.setText(str(passed))
+        self.failed_label.setText(str(failed))
+
+        # Test sonuçlarını tabloya aktar
+        self.table.setRowCount(total)
+
+        for row, result in enumerate(self.results):
+
+            self.table.setItem(
+                row, 0,
+                QTableWidgetItem(result.name)
+            )
+
+            self.table.setItem(
+                row, 1,
+                QTableWidgetItem(result.expected)
+            )
+
+            self.table.setItem(
+                row, 2,
+                QTableWidgetItem(result.measured)
+            )
+
+            status = (
+                "BAŞARILI"
+                if result.passed
+                else "BAŞARISIZ"
+            )
+
+            status_item = QTableWidgetItem(status)
+
+            color = (
+                "#4ADE80"
+                if result.passed
+                else "#F87171"
+            )
+
+            status_item.setForeground(QColor(color))
+            status_item.setToolTip(result.message)
+
+            self.table.setItem(row, 3, status_item)
+            self.table.setRowHeight(row, 45)
