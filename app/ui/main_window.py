@@ -1,4 +1,5 @@
-
+from app.database.database_manager import DatabaseManager
+from app.ui.test_history import TestHistory
 from PySide6.QtWidgets import (
     QMainWindow,
     QWidget,
@@ -26,7 +27,7 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("AutoTest Studio")
         self.resize(1250, 850)
         self.setMinimumSize(1000, 700)
-
+        self.database = DatabaseManager()
         self.init_ui()
 
     def init_ui(self):
@@ -53,11 +54,11 @@ class MainWindow(QMainWindow):
         self.pages = QStackedWidget()
 
         # 0 - Genel Bakış
-        self.dashboard = Dashboard()
+        self.dashboard = Dashboard(self.database)
         self.pages.addWidget(self.dashboard)
 
         # 1 - Test Yönetimi
-        self.test_manager = TestManager()
+        self.test_manager = TestManager(self.database)
         self.pages.addWidget(self.test_manager)
 
         # 2 - Canlı İzleme
@@ -68,11 +69,8 @@ class MainWindow(QMainWindow):
         )
 
         # 3 - Test Geçmişi
-        self.pages.addWidget(
-            self.create_placeholder_page(
-                "Test Geçmişi"
-            )
-        )
+        self.test_history = TestHistory(self.database)
+        self.pages.addWidget(self.test_history)
 
         # 4 - Performans Analizi
         self.pages.addWidget(
@@ -259,6 +257,10 @@ class MainWindow(QMainWindow):
             self.page_title.setText(
                 button.text()
             )
+
+        if index == 3:
+
+            self.test_history.refresh_history()
 
     def closeEvent(self, event):
 

@@ -1,3 +1,5 @@
+from uuid import uuid4
+from PySide6.QtWidgets import QMessageBox
 
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
@@ -18,9 +20,10 @@ from app.communication.simulator import ArduinoSimulator
 
 class Dashboard(QWidget):
 
-    def __init__(self):
+    def __init__(self,database):
         super().__init__()
 
+        self.database = database
         self.simulator = ArduinoSimulator()
         self.results = []
 
@@ -164,6 +167,24 @@ class Dashboard(QWidget):
 
         # Simülatör üzerinden testleri çalıştır
         self.results = self.simulator.run_all_tests()
+        session_id = str(uuid4())
+
+        try:
+
+            for result in self.results:
+
+                self.database.save_result(
+                    result,
+                    session_id
+            )
+
+        except Exception as error:
+
+            QMessageBox.critical(
+                self,
+                "Veri Tabanı Hatası",
+                str(error)
+            )
 
         # Test istatistiklerini hesapla
         total = len(self.results)

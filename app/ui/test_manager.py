@@ -1,4 +1,6 @@
 
+from uuid import uuid4
+
 from PySide6.QtWidgets import (
     QWidget,
     QVBoxLayout,
@@ -25,8 +27,12 @@ from app.core.test_worker import TestWorker
 
 class TestManager(QWidget):
 
-    def __init__(self):
+    def __init__(self, database):
         super().__init__()
+
+        self.database = database
+        self.session_id = None
+        self.database_error = False
 
         self.engine = TestEngine(ArduinoSimulator())
         self.worker = None
@@ -41,6 +47,7 @@ class TestManager(QWidget):
         layout.setContentsMargins(30, 25, 30, 25)
         layout.setSpacing(15)
 
+        # Sayfa başlığı
         title = QLabel("Test Yönetimi")
         title.setStyleSheet(
             "font-size: 30px; font-weight: bold;"
@@ -79,7 +86,6 @@ class TestManager(QWidget):
             )
 
             self.checkboxes[test_id] = checkbox
-
             config_layout.addWidget(checkbox)
 
         # Tekrar sayısı
@@ -186,6 +192,8 @@ class TestManager(QWidget):
 
         layout.addWidget(self.table, 1)
 
+        self.update_planned_count()
+
     def get_selected_tests(self):
 
         return [
@@ -226,6 +234,10 @@ class TestManager(QWidget):
             return
 
         repeat_count = self.repeat_spin.value()
+
+        # Yeni test oturumu oluştur
+        self.session_id = str(uuid4())
+        self.database_error = False
 
         self.results = []
         self.table.setRowCount(0)
@@ -273,8 +285,39 @@ class TestManager(QWidget):
         repeat_number
     ):
 
+        if self.database_error:
+            return
+
+        # Test sonucunu veri tabanına kaydet
+        try:
+
+            self.database.save_result(
+                result,
+                self.session_id
+            )
+
+        except Exception as error:
+
+            self.database_error = True
+
+            self.stop_tests()
+
+            self.status_label.setText(
+                "Test sonucu kaydedilemedi."
+            )
+
+            QMessageBox.critical(
+                self,
+                "Veri Tabanı Hatası",
+                f"Test sonucu kaydedilemedi: {error}"
+            )
+
+            return
+
+        # Kaydedilen sonucu listeye ekle
         self.results.append(result)
 
+        # Tabloya yeni satır ekle
         row = self.table.rowCount()
         self.table.insertRow(row)
 
@@ -291,9 +334,10 @@ class TestManager(QWidget):
             self.table.setItem(
                 row,
                 column,
-                QTableWidgetItem(value)
+                QTableWidgetItem(str(value))
             )
 
+        # Test durumunu belirle
         status_item = QTableWidgetItem(
             "BAŞARILI"
             if result.passed
@@ -313,8 +357,10 @@ class TestManager(QWidget):
         self.table.setItem(row, 5, status_item)
         self.table.scrollToBottom()
 
-        progress_value = int(
-            completed / total * 100
+        # İlerleme çubuğunu güncelle
+        progress_value = (
+            int(completed / total * 100)
+            if total > 0 else 0
         )
 
         self.progress.setValue(progress_value)
@@ -339,7 +385,13 @@ class TestManager(QWidget):
 
     def finish_tests(self, results):
 
-        self.results = results
+        if self.database_error:
+
+            self.status_label.setText(
+                "Veri tabanı hatası nedeniyle test durduruldu."
+            )
+
+            return
 
         self.update_statistics()
 
@@ -355,7 +407,7 @@ class TestManager(QWidget):
 
             self.status_label.setText(
                 f"Testler tamamlandı. "
-                f"Toplam {len(results)} test gerçekleştirildi."
+                f"Toplam {len(self.results)} test gerçekleştirildi."
             )
 
     def stop_tests(self):
@@ -379,7 +431,7 @@ class TestManager(QWidget):
         QMessageBox.critical(
             self,
             "Test Hatası",
-            message
+            str(message)
         )
 
     def worker_finished(self):

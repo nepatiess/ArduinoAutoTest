@@ -1,8 +1,11 @@
+
 from dataclasses import dataclass
 
 
 @dataclass
 class TestResult:
+
+    __test__ = False
 
     test_id: str
     name: str
