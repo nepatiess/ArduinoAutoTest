@@ -144,3 +144,134 @@ QScrollBar::sub-line:vertical {
     height: 0px;
 }
 """
+
+# Checkbox ve SpinBox görünüm iyileştirmeleri
+
+from pathlib import Path
+
+ICON_DIR = (
+    Path(__file__).resolve().parents[2]
+    / "assets"
+    / "icons"
+).as_posix()
+
+APP_STYLE += """
+QCheckBox {
+    color: #E2E8F0;
+    spacing: 10px;
+    padding: 3px;
+    font-size: 13px;
+}
+
+QCheckBox::indicator {
+    width: 18px;
+    height: 18px;
+    border: 1px solid #64748B;
+    border-radius: 4px;
+    background-color: #0F172A;
+}
+
+QCheckBox::indicator:unchecked:hover {
+    border: 1px solid #38BDF8;
+    background-color: #334155;
+}
+
+QCheckBox::indicator:checked {
+    background-color: #38BDF8;
+    border: 1px solid #38BDF8;
+    image: url("__ICON_DIR__/check.svg");
+}
+
+QCheckBox::indicator:checked:hover {
+    background-color: #7DD3FC;
+    border: 1px solid #7DD3FC;
+}
+
+QCheckBox::indicator:disabled {
+    background-color: #334155;
+    border: 1px solid #475569;
+}
+
+QCheckBox::indicator:checked:disabled {
+    background-color: #64748B;
+    image: url("__ICON_DIR__/check.svg");
+}
+
+QCheckBox:disabled {
+    color: #64748B;
+}
+
+/* Test tekrar sayısı */
+
+QSpinBox {
+    background-color: #0F172A;
+    color: #F1F5F9;
+    border: 1px solid #64748B;
+    border-radius: 6px;
+    padding: 5px 28px 5px 10px;
+    min-width: 40px;
+    min-height: 28px;
+    font-size: 14px;
+}
+
+QSpinBox:hover {
+    border: 1px solid #38BDF8;
+}
+
+QSpinBox:focus {
+    border: 1px solid #38BDF8;
+}
+
+QSpinBox::up-button {
+    subcontrol-origin: border;
+    subcontrol-position: top right;
+    width: 24px;
+    background-color: #475569;
+    border-left: 1px solid #64748B;
+    border-top-right-radius: 5px;
+}
+
+QSpinBox::down-button {
+    subcontrol-origin: border;
+    subcontrol-position: bottom right;
+    width: 24px;
+    background-color: #475569;
+    border-left: 1px solid #64748B;
+    border-top: 1px solid #64748B;
+    border-bottom-right-radius: 5px;
+}
+
+QSpinBox::up-button:hover,
+QSpinBox::down-button:hover {
+    background-color: #64748B;
+}
+
+QSpinBox::up-button:pressed,
+QSpinBox::down-button:pressed {
+    background-color: #0284C7;
+}
+
+QSpinBox::up-button:disabled,
+QSpinBox::down-button:disabled,
+QSpinBox::up-button:off,
+QSpinBox::down-button:off {
+    background-color: #334155;
+}
+
+QSpinBox::up-arrow {
+    image: url("__ICON_DIR__/arrow_up.svg");
+    width: 12px;
+    height: 12px;
+}
+
+QSpinBox::down-arrow {
+    image: url("__ICON_DIR__/arrow_down.svg");
+    width: 12px;
+    height: 12px;
+}
+
+QSpinBox:disabled {
+    color: #64748B;
+    border: 1px solid #334155;
+}
+""".replace("__ICON_DIR__", ICON_DIR)
