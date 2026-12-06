@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Virtual environment
+.venv/
+venv/
+
+# Test cache
+.pytest_cache/
+
+# IDE
+.vscode/
+.idea/
+
+# Database and logs
+*.db
+*.sqlite3
+*.log
+
+# Generated files
+data/*.csv
+reports/*.csv
+reports/*.pdf
+
+# Environment variables
+.env
+
+# Operating system
+.DS_Store
+Thumbs.db
