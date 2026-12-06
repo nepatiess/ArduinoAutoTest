@@ -1,3 +1,4 @@
+
 APP_STYLE = """
 QMainWindow, QWidget {
     background-color: #0F172A;
@@ -22,7 +23,7 @@ QFrame#card {
     border-radius: 12px;
 }
 
-QLabel {
+QLabel, QCheckBox {
     background-color: transparent;
 }
 
@@ -78,5 +79,68 @@ QHeaderView::section {
     padding: 12px;
     border: none;
     font-weight: bold;
+}
+
+QComboBox, QSpinBox, QLineEdit {
+    background-color: #1E293B;
+    color: #E2E8F0;
+    border: 1px solid #475569;
+    border-radius: 6px;
+    padding: 8px;
+    min-height: 22px;
+}
+
+QComboBox:hover, QSpinBox:hover, QLineEdit:hover {
+    border: 1px solid #38BDF8;
+}
+
+QComboBox QAbstractItemView {
+    background-color: #1E293B;
+    color: #E2E8F0;
+    selection-background-color: #0284C7;
+}
+
+QComboBox:disabled, QLineEdit:disabled,
+QSpinBox:disabled {
+    background-color: #334155;
+    color: #94A3B8;
+}
+
+QCheckBox {
+    spacing: 10px;
+}
+
+QCheckBox::indicator {
+    width: 18px;
+    height: 18px;
+}
+
+QProgressBar {
+    background-color: #1E293B;
+    border: 1px solid #334155;
+    border-radius: 7px;
+    text-align: center;
+    min-height: 24px;
+}
+
+QProgressBar::chunk {
+    background-color: #0284C7;
+    border-radius: 6px;
+}
+
+QScrollBar:vertical {
+    background-color: #0F172A;
+    width: 10px;
+}
+
+QScrollBar::handle:vertical {
+    background-color: #475569;
+    border-radius: 5px;
+    min-height: 25px;
+}
+
+QScrollBar::add-line:vertical,
+QScrollBar::sub-line:vertical {
+    height: 0px;
 }
 """

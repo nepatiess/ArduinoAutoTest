@@ -15,6 +15,7 @@ from PySide6.QtCore import Qt
 
 from app.ui.dashboard import Dashboard
 from app.ui.test_manager import TestManager
+from app.ui.serial_monitor import SerialMonitor
 
 
 class MainWindow(QMainWindow):
@@ -51,28 +52,45 @@ class MainWindow(QMainWindow):
 
         self.pages = QStackedWidget()
 
-        # Genel Bakış
+        # 0 - Genel Bakış
         self.dashboard = Dashboard()
         self.pages.addWidget(self.dashboard)
 
-        # Test Yönetimi
+        # 1 - Test Yönetimi
         self.test_manager = TestManager()
         self.pages.addWidget(self.test_manager)
 
-        # Henüz geliştirilmeyen sayfalar
-        page_names = [
-            "Canlı İzleme",
-            "Test Geçmişi",
-            "Performans Analizi",
-            "Seri Port İzleyici",
-            "Ayarlar"
-        ]
-
-        for name in page_names:
-
-            self.pages.addWidget(
-                self.create_placeholder_page(name)
+        # 2 - Canlı İzleme
+        self.pages.addWidget(
+            self.create_placeholder_page(
+                "Canlı İzleme"
             )
+        )
+
+        # 3 - Test Geçmişi
+        self.pages.addWidget(
+            self.create_placeholder_page(
+                "Test Geçmişi"
+            )
+        )
+
+        # 4 - Performans Analizi
+        self.pages.addWidget(
+            self.create_placeholder_page(
+                "Performans Analizi"
+            )
+        )
+
+        # 5 - Seri Port İzleyici
+        self.serial_monitor = SerialMonitor()
+        self.pages.addWidget(self.serial_monitor)
+
+        # 6 - Ayarlar
+        self.pages.addWidget(
+            self.create_placeholder_page(
+                "Ayarlar"
+            )
+        )
 
         content_layout.addWidget(self.pages, 1)
         main_layout.addWidget(content, 1)
@@ -175,9 +193,11 @@ class MainWindow(QMainWindow):
             font-weight: bold;
         """)
 
-        mode = QLabel("SİMÜLASYON MODU")
+        self.mode_label = QLabel(
+            "SİMÜLASYON MODU"
+        )
 
-        mode.setStyleSheet("""
+        self.mode_label.setStyleSheet("""
             color: #FBBF24;
             background-color: #3D321C;
             border-radius: 6px;
@@ -188,7 +208,7 @@ class MainWindow(QMainWindow):
 
         layout.addWidget(self.page_title)
         layout.addStretch()
-        layout.addWidget(mode)
+        layout.addWidget(self.mode_label)
 
         return header
 
@@ -198,6 +218,7 @@ class MainWindow(QMainWindow):
         layout = QVBoxLayout(page)
 
         title = QLabel(name)
+
         title.setAlignment(
             Qt.AlignmentFlag.AlignCenter
         )
@@ -208,7 +229,9 @@ class MainWindow(QMainWindow):
             color: #38BDF8;
         """)
 
-        subtitle = QLabel("Geliştirme Aşamasında")
+        subtitle = QLabel(
+            "Geliştirme Aşamasında"
+        )
 
         subtitle.setAlignment(
             Qt.AlignmentFlag.AlignCenter
@@ -245,5 +268,13 @@ class MainWindow(QMainWindow):
 
             worker.stop()
             worker.wait()
+
+        try:
+            self.serial_monitor.shutdown()
+
+        except Exception as error:
+            print(
+                f"Seri port kapatma hatası: {error}"
+            )
 
         event.accept()
