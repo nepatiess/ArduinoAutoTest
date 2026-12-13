@@ -114,7 +114,8 @@ class DatabaseManager:
         self,
         test_id=None,
         passed=None,
-        source=None
+        source=None,
+        session_id=None
     ):
 
         query = """
@@ -137,6 +138,10 @@ class DatabaseManager:
             query += " AND source = ?"
             parameters.append(source)
 
+        if session_id is not None:
+            query += " AND session_id = ?"
+            parameters.append(session_id)
+
         query += " ORDER BY id DESC"
 
         with self.get_connection() as connection:
@@ -146,6 +151,16 @@ class DatabaseManager:
                 parameters
             ).fetchall()
 
+            return [dict(row) for row in rows]
+
+    def get_sessions(self, source):
+        with self.get_connection() as connection:
+            rows = connection.execute("""
+                SELECT session_id, MIN(created_at) AS started_at,
+                       COUNT(*) AS total, MAX(id) AS last_id
+                FROM test_results WHERE source = ?
+                GROUP BY session_id ORDER BY last_id DESC
+            """, (source,)).fetchall()
             return [dict(row) for row in rows]
 
     def get_statistics(self):

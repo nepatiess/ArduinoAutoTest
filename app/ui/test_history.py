@@ -38,8 +38,8 @@ class TestHistory(QWidget):
     def init_ui(self):
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(30, 25, 30, 25)
-        layout.setSpacing(15)
+        layout.setContentsMargins(24, 14, 24, 14)
+        layout.setSpacing(10)
 
         title = QLabel("Test Geçmişi")
         title.setStyleSheet(
@@ -52,7 +52,6 @@ class TestHistory(QWidget):
 
         subtitle.setStyleSheet("color: #94A3B8;")
 
-        layout.addWidget(title)
         layout.addWidget(subtitle)
 
         # İstatistik kartları
@@ -159,6 +158,12 @@ class TestHistory(QWidget):
             QHeaderView.ResizeMode.Stretch
         )
 
+        header = self.table.horizontalHeader()
+        for column, width in enumerate((132, 145, 105, 105, 90, 105, 110)):
+            header.setSectionResizeMode(column, QHeaderView.ResizeMode.Interactive)
+            self.table.setColumnWidth(column, width)
+        header.setSectionResizeMode(7, QHeaderView.ResizeMode.Stretch)
+        self.table.setWordWrap(True)
         self.table.verticalHeader().setVisible(False)
 
         self.table.setAlternatingRowColors(True)
@@ -316,7 +321,7 @@ class TestHistory(QWidget):
                     row, column, item
                 )
 
-            self.table.setRowHeight(row, 40)
+            self.table.setRowHeight(row, 48)
 
         self.record_label.setText(
             f"Gösterilen kayıt: "

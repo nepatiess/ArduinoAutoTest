@@ -12,7 +12,7 @@ from app.core.test_engine import TestEngine
 
 class HardwareClient:
 
-    def __init__(self, serial_client, timeout=3.0):
+    def __init__(self, serial_client, timeout=5.0):
 
         self.serial_client = serial_client
         self.timeout = timeout
@@ -107,17 +107,22 @@ class HardwareClient:
                 test_id
             )
 
-            self.serial_client.send(message)
+            try:
+                self.serial_client.send(message)
 
-            response = self.wait_for_response(
-                request_id
-            )
+                response = self.wait_for_response(
+                    request_id
+                )
 
-            data = Protocol.validate_test_result(
-                response,
-                request_id,
-                test_id
-            )
+                data = Protocol.validate_test_result(
+                    response,
+                    request_id,
+                    test_id
+                )
+
+            except Exception:
+                self.verified = False
+                raise
 
             return TestResult(
                 test_id=test_id,

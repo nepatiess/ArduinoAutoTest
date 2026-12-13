@@ -4,7 +4,9 @@ from uuid import uuid4
 from PySide6.QtWidgets import (
     QWidget,
     QVBoxLayout,
+    QComboBox,
     QHBoxLayout,
+    QGridLayout,
     QLabel,
     QFrame,
     QCheckBox,
@@ -20,21 +22,28 @@ from PySide6.QtWidgets import (
 
 from PySide6.QtGui import QColor
 
-from app.communication.simulator import ArduinoSimulator
+from PySide6.QtCore import Signal
+from app.communication.connection_manager import ConnectionManager
 from app.core.test_engine import TestEngine
 from app.core.test_worker import TestWorker
 
 
 class TestManager(QWidget):
 
-    def __init__(self, database):
+    busy_changed = Signal(bool)
+
+    def __init__(self, database, connection_manager=None):
         super().__init__()
 
         self.database = database
         self.session_id = None
         self.database_error = False
 
-        self.engine = TestEngine(ArduinoSimulator())
+        self.connection_manager = connection_manager or ConnectionManager()
+        self.engine = None
+        self.busy = False
+        self.external_busy = False
+        self.last_mode = self.connection_manager.mode
         self.worker = None
         self.results = []
         self.checkboxes = {}
@@ -44,8 +53,8 @@ class TestManager(QWidget):
     def init_ui(self):
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(30, 25, 30, 25)
-        layout.setSpacing(15)
+        layout.setContentsMargins(24, 14, 24, 14)
+        layout.setSpacing(10)
 
         # Sayfa başlığı
         title = QLabel("Test Yönetimi")
@@ -58,7 +67,6 @@ class TestManager(QWidget):
         )
         subtitle.setStyleSheet("color: #94A3B8;")
 
-        layout.addWidget(title)
         layout.addWidget(subtitle)
 
         # Test seçim alanı
@@ -66,7 +74,7 @@ class TestManager(QWidget):
         config_card.setObjectName("card")
 
         config_layout = QVBoxLayout(config_card)
-        config_layout.setContentsMargins(20, 15, 20, 15)
+        config_layout.setContentsMargins(16, 10, 16, 10)
         config_layout.setSpacing(10)
 
         config_title = QLabel("Test Seçimi")
@@ -76,7 +84,9 @@ class TestManager(QWidget):
 
         config_layout.addWidget(config_title)
 
-        for test_id, name in TestEngine.TEST_NAMES.items():
+        selection_grid = QGridLayout()
+        selection_grid.setSpacing(6)
+        for index, (test_id, name) in enumerate(TestEngine.TEST_NAMES.items()):
 
             checkbox = QCheckBox(name)
             checkbox.setChecked(True)
@@ -86,7 +96,9 @@ class TestManager(QWidget):
             )
 
             self.checkboxes[test_id] = checkbox
-            config_layout.addWidget(checkbox)
+            selection_grid.addWidget(checkbox, index // 2, index % 2)
+
+        config_layout.addLayout(selection_grid)
 
         # Tekrar sayısı
         repeat_layout = QHBoxLayout()
@@ -106,13 +118,30 @@ class TestManager(QWidget):
         repeat_layout.addWidget(self.repeat_spin)
         repeat_layout.addStretch()
 
-        config_layout.addLayout(repeat_layout)
 
         self.planned_label = QLabel(
             "Planlanan test sayısı: 5"
         )
 
-        config_layout.addWidget(self.planned_label)
+        repeat_layout.addWidget(self.planned_label)
+        config_layout.addLayout(repeat_layout)
+
+        speed_layout = QHBoxLayout()
+        speed_layout.addWidget(QLabel("Test hızı:"))
+        self.speed_combo = QComboBox()
+        self.speed_combo.addItem("Performans Modu", False)
+        self.speed_combo.addItem("Sunum Modu", True)
+        speed_layout.addWidget(self.speed_combo)
+        speed_layout.addWidget(QLabel("Bekleme:"))
+        self.delay_spin = QSpinBox()
+        self.delay_spin.setRange(1, 5)
+        self.delay_spin.setValue(2)
+        self.delay_spin.setSuffix(" sn")
+        self.delay_spin.setEnabled(False)
+        speed_layout.addWidget(self.delay_spin)
+        speed_layout.addStretch()
+        self.speed_combo.currentIndexChanged.connect(self.update_controls)
+        config_layout.addLayout(speed_layout)
 
         layout.addWidget(config_card)
 
@@ -167,7 +196,7 @@ class TestManager(QWidget):
         layout.addWidget(self.stats_label)
 
         # Test sonuçları tablosu
-        self.table = QTableWidget(0, 6)
+        self.table = QTableWidget(0, 7)
 
         self.table.setHorizontalHeaderLabels([
             "Tekrar",
@@ -175,7 +204,8 @@ class TestManager(QWidget):
             "Beklenen",
             "Ölçülen",
             "Süre (ms)",
-            "Durum"
+            "Durum",
+            "Kaynak"
         ])
 
         self.table.horizontalHeader().setSectionResizeMode(
@@ -218,6 +248,8 @@ class TestManager(QWidget):
 
     def start_tests(self):
 
+        if self.busy or self.external_busy:
+            return
         if self.worker and self.worker.isRunning():
             return
 
@@ -231,6 +263,12 @@ class TestManager(QWidget):
                 "En az bir test seçmelisiniz."
             )
 
+            return
+
+        try:
+            self.engine = TestEngine(self.connection_manager.get_device())
+        except Exception as error:
+            QMessageBox.warning(self, "Bağlantı Hatası", str(error))
             return
 
         repeat_count = self.repeat_spin.value()
@@ -251,12 +289,11 @@ class TestManager(QWidget):
             "Testler çalıştırılıyor..."
         )
 
-        self.set_running_state(True)
-
         self.worker = TestWorker(
             self.engine,
             selected_tests,
-            repeat_count
+            repeat_count,
+            display_delay=self.delay_spin.value() if self.speed_combo.currentData() else 0.0
         )
 
         self.worker.result_ready.connect(
@@ -275,6 +312,7 @@ class TestManager(QWidget):
             self.worker_finished
         )
 
+        self.set_running_state(True)
         self.worker.start()
 
     def add_result(
@@ -355,6 +393,9 @@ class TestManager(QWidget):
         status_item.setToolTip(result.message)
 
         self.table.setItem(row, 5, status_item)
+        self.table.setItem(row, 6, QTableWidgetItem(
+            "Donanım" if result.source == "hardware" else "Simülasyon"
+        ))
         self.table.scrollToBottom()
 
         # İlerleme çubuğunu güncelle
@@ -373,7 +414,7 @@ class TestManager(QWidget):
 
     def update_statistics(self):
 
-        stats = self.engine.calculate_statistics(
+        stats = TestEngine.calculate_statistics(
             self.results
         )
 
@@ -435,14 +476,45 @@ class TestManager(QWidget):
         )
 
     def worker_finished(self):
-
         self.set_running_state(False)
+        self.refresh_connection_status()
+        if self.worker is not None:
+            self.worker.deleteLater()
+            self.worker = None
 
     def set_running_state(self, running):
+        self.busy = running
+        self.update_controls()
+        self.busy_changed.emit(running)
 
-        self.start_button.setEnabled(not running)
-        self.stop_button.setEnabled(running)
-        self.repeat_spin.setEnabled(not running)
+    def set_external_busy(self, busy):
+        self.external_busy = busy
+        self.update_controls()
 
+    def refresh_connection_status(self):
+        mode = self.connection_manager.mode
+        if mode != self.last_mode and not self.busy:
+            self.results = []
+            self.table.setRowCount(0)
+            self.progress.setValue(0)
+            self.update_statistics()
+            self.status_label.setText("Test başlatılması bekleniyor.")
+            self.last_mode = mode
+        self.update_controls()
+
+    def update_controls(self):
+        locked = self.busy or self.external_busy
+        ready = (not self.connection_manager.is_hardware_mode
+                 or self.connection_manager.is_connected)
+        self.start_button.setEnabled(not locked and ready)
+        self.stop_button.setEnabled(self.busy)
+        self.repeat_spin.setEnabled(not locked)
+        self.speed_combo.setEnabled(not locked)
+        self.delay_spin.setEnabled(not locked and bool(self.speed_combo.currentData()))
         for checkbox in self.checkboxes.values():
-            checkbox.setEnabled(not running)
+            checkbox.setEnabled(not locked)
+
+    def shutdown(self):
+        if self.worker and self.worker.isRunning():
+            self.worker.stop()
+            self.worker.wait()

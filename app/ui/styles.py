@@ -275,3 +275,13 @@ QSpinBox:disabled {
     border: 1px solid #334155;
 }
 """.replace("__ICON_DIR__", ICON_DIR)
+
+APP_STYLE += """
+QRadioButton { background: transparent; spacing: 9px; padding: 3px; }
+QRadioButton::indicator { width: 16px; height: 16px; border: 2px solid #94A3B8; border-radius: 9px; background: #0F172A; }
+QRadioButton::indicator:checked { background: #38BDF8; border: 2px solid #E0F2FE; }
+QRadioButton::indicator:disabled { background: #334155; border-color: #64748B; }
+QRadioButton:disabled { color: #94A3B8; }
+QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: top right; width: 24px; border: none; }
+QComboBox::down-arrow { image: url("__ICON_DIR__/arrow_down.svg"); width: 12px; height: 12px; }
+""".replace("__ICON_DIR__", ICON_DIR)

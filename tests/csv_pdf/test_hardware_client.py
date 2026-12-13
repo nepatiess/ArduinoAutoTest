@@ -105,3 +105,15 @@ def test_response_timeout():
 
     with pytest.raises(TimeoutError):
         hardware.ping()
+
+
+def test_test_timeout_invalidates_connection():
+    serial_client = FakeSerialClient()
+    hardware = HardwareClient(serial_client, timeout=0.02)
+    hardware.ping()
+    serial_client.respond = False
+    with pytest.raises(TimeoutError):
+        hardware.test_analog_input()
+    assert not hardware.verified
+    with pytest.raises(ConnectionError):
+        hardware.test_analog_input()

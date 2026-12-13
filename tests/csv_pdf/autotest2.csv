@@ -1,0 +1,51 @@
+﻿Oturum;Test;Beklenen;Ölçülen;Süre (ms);Durum;Kaynak
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;Dijital Giriş;HIGH / LOW;HIGH / LOW;0.388;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;Dijital Çıkış;HIGH / LOW;HIGH / LOW;0.392;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;Analog Giriş;2.500 V;2.508 V;3.748;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;PWM Çıkışı;50.20%;50.15%;30.756;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;I²C Haberleşmesi;0x27;0x27;0.268;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;Dijital Giriş;HIGH / LOW;HIGH / LOW;0.392;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;Dijital Çıkış;HIGH / LOW;HIGH / LOW;0.392;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;Analog Giriş;2.500 V;2.508 V;3.740;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;PWM Çıkışı;50.20%;50.19%;29.460;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;I²C Haberleşmesi;0x27;0x27;0.268;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;Dijital Giriş;HIGH / LOW;HIGH / LOW;0.388;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;Dijital Çıkış;HIGH / LOW;HIGH / LOW;0.388;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;Analog Giriş;2.500 V;2.508 V;3.744;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;PWM Çıkışı;50.20%;50.19%;31.412;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;I²C Haberleşmesi;0x27;0x27;0.268;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;Dijital Giriş;HIGH / LOW;HIGH / LOW;0.392;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;Dijital Çıkış;HIGH / LOW;HIGH / LOW;0.384;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;Analog Giriş;2.500 V;2.507 V;3.748;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;PWM Çıkışı;50.20%;50.19%;31.440;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;I²C Haberleşmesi;0x27;0x27;0.268;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;Dijital Giriş;HIGH / LOW;HIGH / LOW;0.388;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;Dijital Çıkış;HIGH / LOW;HIGH / LOW;0.388;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;Analog Giriş;2.500 V;2.508 V;3.744;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;PWM Çıkışı;50.20%;50.19%;31.408;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;I²C Haberleşmesi;0x27;0x27;0.272;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;Dijital Giriş;HIGH / LOW;HIGH / LOW;0.388;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;Dijital Çıkış;HIGH / LOW;HIGH / LOW;0.388;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;Analog Giriş;2.500 V;2.508 V;3.752;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;PWM Çıkışı;50.20%;50.19%;31.364;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;I²C Haberleşmesi;0x27;0x27;0.268;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;Dijital Giriş;HIGH / LOW;HIGH / LOW;0.392;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;Dijital Çıkış;HIGH / LOW;HIGH / LOW;0.392;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;Analog Giriş;2.500 V;2.507 V;3.744;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;PWM Çıkışı;50.20%;50.19%;29.460;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;I²C Haberleşmesi;0x27;0x27;0.268;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;Dijital Giriş;HIGH / LOW;HIGH / LOW;0.384;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;Dijital Çıkış;HIGH / LOW;HIGH / LOW;0.384;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;Analog Giriş;2.500 V;2.508 V;3.752;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;PWM Çıkışı;50.20%;50.20%;31.412;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;I²C Haberleşmesi;0x27;0x27;0.264;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;Dijital Giriş;HIGH / LOW;HIGH / LOW;0.392;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;Dijital Çıkış;HIGH / LOW;HIGH / LOW;0.392;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;Analog Giriş;2.500 V;2.508 V;3.740;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;PWM Çıkışı;50.20%;50.19%;29.448;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;I²C Haberleşmesi;0x27;0x27;0.268;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;Dijital Giriş;HIGH / LOW;HIGH / LOW;0.388;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;Dijital Çıkış;HIGH / LOW;HIGH / LOW;0.388;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;Analog Giriş;2.500 V;2.508 V;3.744;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;PWM Çıkışı;50.20%;50.19%;31.404;Başarılı;Gerçek donanım
+881fbe49-f837-4a74-ac74-a3aa226b7ef8;I²C Haberleşmesi;0x27;0x27;0.268;Başarılı;Gerçek donanım

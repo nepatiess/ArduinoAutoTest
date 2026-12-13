@@ -1,8 +1,10 @@
 
 #include "protocol.h"
+#include "status_lcd.h"
 
 #include <ArduinoJson.h>
 #include <string.h>
+#include <math.h>
 
 
 char SerialProtocol::buffer[
@@ -14,6 +16,66 @@ uint16_t SerialProtocol::bufferIndex = 0;
 bool SerialProtocol::overflow = false;
 
 
+// Metinleri JSON formatina uygun yazdirir.
+static void printJsonString(const char* value) {
+
+    Serial.print('"');
+
+    if (value != nullptr) {
+
+        while (*value) {
+
+            unsigned char character = *value++;
+
+            switch (character) {
+
+                case '"':
+                    Serial.print(F("\\\""));
+                    break;
+
+                case '\\':
+                    Serial.print(F("\\\\"));
+                    break;
+
+                case '\n':
+                    Serial.print(F("\\n"));
+                    break;
+
+                case '\r':
+                    Serial.print(F("\\r"));
+                    break;
+
+                case '\t':
+                    Serial.print(F("\\t"));
+                    break;
+
+                default:
+
+                    if (character < 32) {
+
+                        Serial.print(F("\\u00"));
+
+                        if (character < 16) {
+                            Serial.print('0');
+                        }
+
+                        Serial.print(character, HEX);
+
+                    } else {
+
+                        Serial.write(character);
+                    }
+
+                    break;
+            }
+        }
+    }
+
+    Serial.print('"');
+}
+
+
+// Seri haberlesmeyi baslatir.
 void SerialProtocol::begin() {
 
     Serial.begin(Config::BAUD_RATE);
@@ -23,18 +85,17 @@ void SerialProtocol::begin() {
 }
 
 
+// Gelen seri mesajlari okur.
 void SerialProtocol::update() {
 
     while (Serial.available() > 0) {
 
         char character = Serial.read();
 
-        // Ignore carriage return
         if (character == '\r') {
             continue;
         }
 
-        // End of JSON message
         if (character == '\n') {
 
             if (overflow) {
@@ -76,69 +137,84 @@ void SerialProtocol::update() {
 }
 
 
+// Gelen JSON komutunu isler.
 void SerialProtocol::processMessage(
     char* message
 ) {
 
-    StaticJsonDocument<192> document;
+    unsigned long requestId = 0;
 
-    DeserializationError error =
-        deserializeJson(
-            document,
-            message
-        );
+    TestType testType = TestType::UNKNOWN;
 
-    if (error || !document.is<JsonObject>()) {
+    // JSON nesnesi donanim testi oncesinde
+    // bellekten temizlenir.
+    {
 
-        sendError(
-            0,
-            "Invalid JSON message"
-        );
+        StaticJsonDocument<192> document;
 
-        return;
-    }
+        DeserializationError error =
+            deserializeJson(
+                document,
+                message
+            );
 
-    if (!document["id"].is<unsigned long>()) {
+        if (error || !document.is<JsonObject>()) {
 
-        sendError(
-            0,
-            "Invalid request ID"
-        );
+            sendError(
+                0,
+                error ? error.c_str() : "JSON object required"
+            );
 
-        return;
-    }
+            return;
+        }
 
-    unsigned long requestId =
-        document["id"].as<unsigned long>();
+        if (!document["id"].is<unsigned long>()) {
 
-    if (requestId == 0) {
+            sendError(
+                0,
+                "Invalid request ID"
+            );
 
-        sendError(
-            0,
-            "Invalid request ID"
-        );
+            return;
+        }
 
-        return;
-    }
+        requestId =
+            document["id"].as<unsigned long>();
 
-    const char* command =
-        document["command"] | "";
+        if (requestId == 0) {
 
-    // Device verification
-    if (strcmp(command, "PING") == 0) {
+            sendError(
+                0,
+                "Invalid request ID"
+            );
 
-        sendPong(requestId);
+            return;
+        }
 
-        return;
-    }
+        const char* command =
+            document["command"] | "";
 
-    // Hardware test request
-    if (strcmp(command, "RUN_TEST") == 0) {
+        if (strcmp(command, "PING") == 0) {
+
+            sendPong(requestId);
+
+            return;
+        }
+
+        if (strcmp(command, "RUN_TEST") != 0) {
+
+            sendError(
+                requestId,
+                "Unknown command"
+            );
+
+            return;
+        }
 
         const char* testId =
             document["test"] | "";
 
-        TestType testType =
+        testType =
             HardwareTests::parseTestType(
                 testId
             );
@@ -152,111 +228,117 @@ void SerialProtocol::processMessage(
 
             return;
         }
-
-        HardwareTestResult result =
-            HardwareTests::run(testType);
-
-        sendTestResult(
-            requestId,
-            result
-        );
-
-        return;
     }
 
-    sendError(
+    HardwareTestResult result =
+        HardwareTests::run(testType);
+
+    sendTestResult(
         requestId,
-        "Unknown command"
+        result
     );
+    StatusLcd::finished(result);
 }
 
 
+// Arduino kimlik dogrulama yaniti.
 void SerialProtocol::sendPong(
     unsigned long requestId
 ) {
 
-    StaticJsonDocument<128> document;
+    Serial.print(F("{\"id\":"));
 
-    document["id"] = requestId;
+    Serial.print(requestId);
 
-    document["type"] = "PONG";
+    Serial.print(F(",\"type\":\"PONG\""));
 
-    document["device"] =
-        Config::DEVICE_NAME;
+    Serial.print(F(",\"device\":"));
 
-    document["version"] =
-        Config::PROTOCOL_VERSION;
+    printJsonString(Config::DEVICE_NAME);
 
-    serializeJson(
-        document,
-        Serial
-    );
+    Serial.print(F(",\"version\":"));
 
-    Serial.println();
+    Serial.print(Config::PROTOCOL_VERSION);
+
+    Serial.println('}');
 }
 
 
+// Donanim testi sonucunu gonderir.
 void SerialProtocol::sendTestResult(
     unsigned long requestId,
     const HardwareTestResult& result
 ) {
 
-    StaticJsonDocument<256> document;
-
-    document["id"] = requestId;
-
-    document["type"] = "TEST_RESULT";
-
-    document["test"] = result.testId;
-
-    document["expected"] = result.expected;
-
-    document["measured"] = result.measured;
-
-    document["passed"] = result.passed;
-
-    document["duration_ms"] =
-        result.durationMs;
-
-    document["message"] =
-        result.message;
-
-    if (document.overflowed()) {
+    if (
+        !isfinite(result.durationMs) ||
+        result.durationMs < 0
+    ) {
 
         sendError(
             requestId,
-            "Response buffer overflow"
+            "Invalid test duration"
         );
 
         return;
     }
 
-    serializeJson(
-        document,
-        Serial
-    );
+    Serial.print(F("{\"id\":"));
 
-    Serial.println();
+    Serial.print(requestId);
+
+    Serial.print(F(",\"type\":\"TEST_RESULT\""));
+
+    Serial.print(F(",\"test\":"));
+
+    printJsonString(result.testId);
+
+    Serial.print(F(",\"expected\":"));
+
+    printJsonString(result.expected);
+
+    Serial.print(F(",\"measured\":"));
+
+    printJsonString(result.measured);
+
+    Serial.print(F(",\"passed\":"));
+
+    if (result.passed) {
+
+        Serial.print(F("true"));
+
+    } else {
+
+        Serial.print(F("false"));
+    }
+
+    Serial.print(F(",\"duration_ms\":"));
+
+    Serial.print(result.durationMs, 3);
+
+    Serial.print(F(",\"message\":"));
+
+    printJsonString(result.message);
+
+    Serial.println('}');
 }
 
 
+// Hata mesajini gonderir.
 void SerialProtocol::sendError(
     unsigned long requestId,
     const char* message
 ) {
 
-    StaticJsonDocument<128> document;
+    Serial.print(F("{\"id\":"));
 
-    document["id"] = requestId;
+    Serial.print(requestId);
 
-    document["type"] = "ERROR";
+    Serial.print(F(",\"type\":\"ERROR\""));
 
-    document["message"] = message;
+    Serial.print(F(",\"message\":"));
 
-    serializeJson(
-        document,
-        Serial
-    );
+    printJsonString(message);
 
-    Serial.println();
+    Serial.println('}');
 }

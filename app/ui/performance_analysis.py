@@ -58,8 +58,8 @@ class PerformanceAnalysis(QWidget):
         content = QWidget()
 
         layout = QVBoxLayout(content)
-        layout.setContentsMargins(30, 25, 30, 25)
-        layout.setSpacing(15)
+        layout.setContentsMargins(24, 14, 24, 14)
+        layout.setSpacing(10)
 
         # Sayfa başlığı
         title = QLabel("Performans Analizi")
@@ -73,7 +73,6 @@ class PerformanceAnalysis(QWidget):
 
         subtitle.setStyleSheet("color: #94A3B8;")
 
-        layout.addWidget(title)
         layout.addWidget(subtitle)
 
         # Veri kaynağı ve işlem butonları
@@ -120,6 +119,22 @@ class PerformanceAnalysis(QWidget):
         filter_layout.addWidget(export_button)
 
         layout.addWidget(filter_card)
+
+        scope_card = QFrame()
+        scope_card.setObjectName("card")
+        scope_layout = QHBoxLayout(scope_card)
+        self.scope_combo = QComboBox()
+        self.scope_combo.addItem("Tüm test geçmişi", "all")
+        self.scope_combo.addItem("Son test oturumu", "latest")
+        self.scope_combo.addItem("Belirli bir test oturumu", "specific")
+        self.session_combo = QComboBox()
+        self.session_combo.setEnabled(False)
+        scope_layout.addWidget(QLabel("Test kapsamı:"))
+        scope_layout.addWidget(self.scope_combo, 1)
+        scope_layout.addWidget(self.session_combo, 2)
+        layout.addWidget(scope_card)
+        self.scope_combo.currentIndexChanged.connect(self.refresh_analysis)
+        self.session_combo.currentIndexChanged.connect(self.refresh_analysis)
 
         self.source_label = QLabel()
 
@@ -256,7 +271,7 @@ class PerformanceAnalysis(QWidget):
         card.setObjectName("card")
 
         layout = QVBoxLayout(card)
-        layout.setContentsMargins(15, 15, 15, 15)
+        layout.setContentsMargins(12, 9, 12, 9)
 
         title_label = QLabel(title)
 
@@ -294,7 +309,7 @@ class PerformanceAnalysis(QWidget):
             background="#1E293B"
         )
 
-        plot.setMinimumHeight(250)
+        plot.setMinimumHeight(210)
 
         plot.showGrid(
             x=False,
@@ -308,6 +323,7 @@ class PerformanceAnalysis(QWidget):
 
             axis = plot.getAxis(axis_name)
 
+            axis.enableAutoSIPrefix(False)
             axis.setTextPen(
                 pg.mkPen("#CBD5E1")
             )
@@ -337,6 +353,7 @@ class PerformanceAnalysis(QWidget):
         plot.setLabel("bottom", "")
         plot.setLabel("left", "")
 
+        plot.setLimits(yMin=None, yMax=None)
         plot.enableAutoRange()
 
     def show_empty_plot(self, plot):
@@ -353,9 +370,28 @@ class PerformanceAnalysis(QWidget):
 
         source = self.source_combo.currentData()
 
-        self.results = self.database.get_results(
-            source=source
-        )
+        sessions = self.database.get_sessions(source)
+        scope = self.scope_combo.currentData()
+        previous = self.session_combo.currentData()
+        blocked = self.session_combo.blockSignals(True)
+        self.session_combo.clear()
+        for session in sessions:
+            sid = session["session_id"]
+            label = f"{session['started_at'].replace('T', ' ')} | {session['total']} test | {sid[:8]}"
+            self.session_combo.addItem(label, sid)
+        index = self.session_combo.findData(previous)
+        if index >= 0:
+            self.session_combo.setCurrentIndex(index)
+        self.session_combo.blockSignals(blocked)
+        self.session_combo.setEnabled(scope == "specific" and bool(sessions))
+        session_id = None
+        if scope == "latest" and sessions:
+            session_id = sessions[0]["session_id"]
+        elif scope == "specific":
+            session_id = self.session_combo.currentData()
+        self.results = self.database.get_results(source=source, session_id=session_id)
+        self.active_scope = scope
+        self.active_session = session_id
 
         if source == "simulation":
 
@@ -371,6 +407,8 @@ class PerformanceAnalysis(QWidget):
                 "GERÇEK DONANIM VERİLERİ: "
                 "Arduino üzerinden alınan test sonuçları."
             )
+
+        self.source_label.setText(self.source_label.text() + " | " + self.scope_combo.currentText())
 
         summary = self.analyzer.calculate_summary(
             self.results
@@ -467,12 +505,11 @@ class PerformanceAnalysis(QWidget):
             ]
         ])
 
-        plot.setLabel("left", "Test Sayısı")
+        plot.setLabel("left", "Test Sayısı", color="#CBD5E1")
 
-        plot.setYRange(
-            0,
-            max(summary["passed"], summary["failed"]) * 1.2
-        )
+        self.label_bars(plot, [0, 1], [summary["passed"], summary["failed"]], "{:.0f}")
+        plot.setLimits(yMin=0)
+        plot.setYRange(0, max(summary["passed"], summary["failed"]) * 1.2, padding=0)
 
     def draw_duration(self, grouped):
 
@@ -513,12 +550,11 @@ class PerformanceAnalysis(QWidget):
             list(zip(positions, labels))
         ])
 
-        plot.setLabel("left", "Süre (ms)")
+        plot.setLabel("left", "Süre (ms)", color="#CBD5E1")
 
-        plot.setYRange(
-            0,
-            max(max(durations) * 1.2, 0.001)
-        )
+        self.label_bars(plot, positions, durations, "{:.3f}")
+        plot.setLimits(yMin=0)
+        plot.setYRange(0, max(max(durations) * 1.2, 0.001), padding=0)
 
     def draw_success_rate(self, grouped):
 
@@ -559,8 +595,17 @@ class PerformanceAnalysis(QWidget):
             list(zip(positions, labels))
         ])
 
-        plot.setLabel("left", "Başarı Oranı (%)")
-        plot.setYRange(0, 105)
+        plot.setLabel("left", "Başarı Oranı (%)", color="#CBD5E1")
+        self.label_bars(plot, positions, rates, "{:.1f}%")
+        plot.setLimits(yMin=0)
+        plot.setYRange(0, 115, padding=0)
+
+    @staticmethod
+    def label_bars(plot, positions, values, fmt):
+        for x, value in zip(positions, values):
+            label = pg.TextItem(fmt.format(value), color="#E2E8F0", anchor=(0.5, 1))
+            label.setPos(x, value)
+            plot.addItem(label, ignoreBounds=True)
 
     def draw_measurements(
         self,
@@ -688,8 +733,8 @@ class PerformanceAnalysis(QWidget):
                 name="Başarısız"
             )
 
-        plot.setLabel("left", unit)
-        plot.setLabel("bottom", "Ölçüm Sırası")
+        plot.setLabel("left", unit, color="#CBD5E1")
+        plot.setLabel("bottom", "Ölçüm Sırası", color="#CBD5E1")
 
     @staticmethod
     def format_value(value, unit):
@@ -799,6 +844,13 @@ class PerformanceAnalysis(QWidget):
             "success": "test_basari_oranlari"
         }
 
+        titles = {
+            "distribution": "Test Başarı Dağılımı",
+            "duration": "Ortalama Test Süreleri",
+            "analog": "Analog Giriş Ölçümleri",
+            "pwm": "PWM Görev Döngüsü",
+            "success": "Test Türüne Göre Başarı Oranı"
+        }
         saved_count = 0
 
         try:
@@ -821,7 +873,8 @@ class PerformanceAnalysis(QWidget):
                 )
 
                 plot_item.setTitle(
-                    f"{source_title} - {filenames[key]}"
+                    f"{source_title} - {titles[key]} | {self.scope_combo.currentText()}",
+                    color="#E2E8F0", size="12pt"
                 )
 
                 try:

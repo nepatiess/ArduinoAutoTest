@@ -1,0 +1,6 @@
+﻿Oturum;Test;Beklenen;Ölçülen;Süre (ms);Durum;Kaynak
+ca32748e-2dce-41e1-b7f9-d02b2eaf7418;Dijital Giriş;HIGH / LOW;HIGH / LOW;0.006;Başarılı;Simülasyon
+ca32748e-2dce-41e1-b7f9-d02b2eaf7418;Dijital Çıkış;HIGH / LOW;HIGH / LOW;0.011;Başarılı;Simülasyon
+ca32748e-2dce-41e1-b7f9-d02b2eaf7418;Analog Giriş;2.50 V;2.489 V;0.059;Başarılı;Simülasyon
+ca32748e-2dce-41e1-b7f9-d02b2eaf7418;PWM Çıkışı;%50.20;%49.34;0.024;Başarılı;Simülasyon
+ca32748e-2dce-41e1-b7f9-d02b2eaf7418;I²C Haberleşmesi;0x27;0x27;0.026;Başarılı;Simülasyon

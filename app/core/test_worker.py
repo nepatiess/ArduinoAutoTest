@@ -14,7 +14,8 @@ class TestWorker(QThread):
         self,
         engine,
         selected_tests,
-        repeat_count
+        repeat_count,
+        display_delay=0.0
     ):
 
         super().__init__()
@@ -22,6 +23,7 @@ class TestWorker(QThread):
         self.engine = engine
         self.selected_tests = selected_tests
         self.repeat_count = repeat_count
+        self.display_delay = max(0.0, float(display_delay))
 
     def run(self):
 
@@ -55,9 +57,21 @@ class TestWorker(QThread):
             repeat_number
         )
 
-        # Simülasyon ilerlemesinin izlenebilmesi
+        # Son testin sonucu LCD üzerinde kalır; ek bekleme gerekmez.
+        if completed >= total:
+            return
+
+        delay = self.display_delay
         if result.source == "simulation":
-            time.sleep(0.15)
+            delay = max(delay, 0.15)
+
+        # Bekleme sırasında durdurma isteğini düzenli kontrol et.
+        deadline = time.monotonic() + delay
+        while not self.isInterruptionRequested():
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            time.sleep(min(0.05, remaining))
 
     def stop(self):
 
