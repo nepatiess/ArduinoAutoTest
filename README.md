@@ -8,6 +8,8 @@ AutoTest Studio is an automated hardware testing and diagnostic system developed
 
 This project is developed as a final project for the BM465 Microcontrollers and Applications course.
 
+https://wokwi.com/projects/483329972132389889
+
 ## Planned Features
 
 - Digital input and output testing
